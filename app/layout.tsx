@@ -1,0 +1,3 @@
+import type { Metadata } from 'next'; import './globals.css';
+export const metadata:Metadata={title:'WebU Enterprise | Build. Learn. Transform.',description:'Web, mobile and cloud solutions. Microsoft Office training, corporate upskilling and institutional technology services from WebU Enterprise, New Delhi.'};
+export default function Layout({children}:{children:React.ReactNode}){return <html lang="en"><body>{children}</body></html>}
