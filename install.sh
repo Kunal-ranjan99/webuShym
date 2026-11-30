@@ -8,9 +8,19 @@ echo "Detected ${PRETTY_NAME:-Ubuntu}. Checking deployment requirements."
 for required_command in apt-get systemctl; do
     command -v "$required_command" >/dev/null 2>&1 || { echo "Required tool missing: $required_command"; exit 1; }
 done
-read -r -p 'Domain pointing to this EC2 server (e.g. webu.example.com): ' DOMAIN
-[[ "$DOMAIN" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$ ]] || { echo 'Enter a domain only, without https:// or a path.'; exit 1; }
-echo 'Ports 80 and 443 must be allowed in the EC2 security group. DNS must point to this server.'
+read -r -p 'EC2 public IPv4 address or domain (without http:// or a path): ' DOMAIN
+if [[ "$DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    IFS=. read -r -a octets <<< "$DOMAIN"
+    for octet in "${octets[@]}"; do
+        [[ ${#octet} -le 3 && "$octet" == "$((10#$octet))" ]] && ((10#$octet <= 255)) || { echo 'Invalid IPv4 address.'; exit 1; }
+    done
+    APP_ORIGIN="http://$DOMAIN"
+    echo 'IP mode uses HTTP on port 80. Login traffic is unencrypted until HTTPS is enabled.'
+else
+    [[ "$DOMAIN" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)+$ ]] || { echo 'Enter a public IPv4 address or domain only.'; exit 1; }
+    APP_ORIGIN="https://$DOMAIN"
+    echo 'Domain mode: point DNS here and allow ports 80/443 for HTTPS.'
+fi
 apt-get update
 apt-get install -y docker.io ca-certificates
 systemctl enable --now docker
@@ -22,7 +32,7 @@ docker volume create webu-caddy-data >/dev/null
 docker volume create webu-caddy-config >/dev/null
 install -d -m 755 /etc/webu
 cat > /etc/webu/Caddyfile <<EOF
-$DOMAIN {
+$APP_ORIGIN {
     encode zstd gzip
     reverse_proxy webu-app:3000 {
         header_up X-WebU-Client-IP {remote_host}
@@ -33,15 +43,15 @@ EOF
 docker pull caddy:2
 docker stop webu-app >/dev/null 2>&1 || true
 docker run --rm --user root -v webu-data:/data --entrypoint chown webu-enterprise:latest node:node /data
-docker run --rm -e "APP_ORIGIN=https://$DOMAIN" -v webu-data:/data webu-enterprise:latest node deploy/setup.mjs
+docker run --rm -e "APP_ORIGIN=$APP_ORIGIN" -v webu-data:/data webu-enterprise:latest node deploy/setup.mjs
 docker rm webu-app >/dev/null 2>&1 || true
-docker run -d --name webu-app --restart unless-stopped --network webu-network --security-opt no-new-privileges:true -e "APP_ORIGIN=https://$DOMAIN" -v webu-data:/data webu-enterprise:latest
+docker run -d --name webu-app --restart unless-stopped --network webu-network --security-opt no-new-privileges:true -e "APP_ORIGIN=$APP_ORIGIN" -v webu-data:/data webu-enterprise:latest
 docker rm -f webu-proxy >/dev/null 2>&1 || true
 docker run -d --name webu-proxy --restart unless-stopped --network webu-network -p 80:80 -p 443:443 -v /etc/webu/Caddyfile:/etc/caddy/Caddyfile:ro -v webu-caddy-data:/data -v webu-caddy-config:/config caddy:2
 for attempt in {1..30}; do
  if docker exec webu-app node -e "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" >/dev/null 2>&1; then
-  echo "WebU is running: https://$DOMAIN  Admin: https://$DOMAIN/login"
-  echo 'HTTPS certificate provisioning may take a minute. Keep your private activation link above.'
+  echo "WebU is running: $APP_ORIGIN  Admin: $APP_ORIGIN/login"
+  echo 'In domain mode, HTTPS certificate provisioning may take a minute. Keep your private activation link above.'
   exit 0
  fi
  sleep 2

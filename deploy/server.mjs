@@ -1,6 +1,7 @@
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import {AsyncLocalStorage} from 'node:async_hooks';import {openDatabase} from './database.mjs';
-const origin=process.env.APP_ORIGIN;
-if(!origin||new URL(origin).protocol!=='https:'||new URL(origin).origin!==origin)throw Error('APP_ORIGIN must be an HTTPS origin without a trailing slash');
+import {validateOrigin} from './origin.mjs';
+const origin=validateOrigin(process.env.APP_ORIGIN);
+
 const directory=process.env.DATA_DIR||'/data';const {db,sql}=openDatabase(directory);
 const bootstrap=path.join(directory,'bootstrap.json');
 globalThis.__webuEnv={DB:db,...(fs.existsSync(bootstrap)?JSON.parse(fs.readFileSync(bootstrap,'utf8')):{})};

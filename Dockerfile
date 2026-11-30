@@ -9,7 +9,7 @@ RUN node deploy/build.mjs
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY --from=build /app/standalone ./standalone
-COPY deploy/server.mjs deploy/database.mjs deploy/setup.mjs ./deploy/
+COPY deploy/server.mjs deploy/database.mjs deploy/setup.mjs deploy/origin.mjs ./deploy/
 COPY drizzle ./drizzle
 RUN mkdir /data && chown node:node /data
 USER node

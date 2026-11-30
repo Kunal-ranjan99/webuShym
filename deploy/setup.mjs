@@ -1,6 +1,7 @@
 import fs from 'node:fs';import path from 'node:path';import {randomBytes,createHash} from 'node:crypto';import {openDatabase} from './database.mjs';
 const dir=process.env.DATA_DIR||'/data',origin=process.env.APP_ORIGIN;
-if(!origin?.startsWith('https://'))throw Error('APP_ORIGIN must use HTTPS');
+import {validateOrigin} from './origin.mjs';
+validateOrigin(origin);
 const {sql}=openDatabase(dir);
 if(sql.prepare('SELECT email FROM auth_credentials WHERE email=?').get('kunalrr33@gmail.com')){console.log('Admin already configured. Sign in at '+origin+'/login');sql.close();process.exit(0)}
 const token=randomBytes(32).toString('hex');

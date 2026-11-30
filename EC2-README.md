@@ -2,7 +2,13 @@
 
 This standalone deployment runs the website and CRM independently of ChatGPT or Cloudflare. Node 24 serves the application, SQLite stores data in a persistent Docker volume, and Caddy provides HTTPS. Use one Ubuntu EC2 instance with at least 2 GB RAM (4 GB recommended for building). The installer checks for apt, systemd and a working Docker daemon instead of restricting Ubuntu version numbers. Your configured Ubuntu repositories must provide docker.io and ca-certificates; Node runs inside the container.
 
-## First installation
+## Temporary public IP installation
+
+Run the installer and enter the EC2 **public IPv4 address** when prompted. It uses HTTP on port 80 and provides the website, admin login and CRM on that address. Allow inbound TCP 80 in the security group. Do not enter the private 172.31.x.x address from the SSH prompt. Login traffic is unencrypted in this temporary mode.
+
+Later, point your domain to the instance, open ports 80/443 and rerun the installer with the domain. HTTPS cookies are enabled automatically. The same database and admin credentials are retained; sign in again at the new address. Use an Elastic IP if you need the IP address to remain stable.
+
+## Domain installation
 
 1. Attach an Elastic IP and point your domain's DNS A record to it. Remove any incorrect AAAA record.
 2. Allow inbound TCP 80 and 443 in the EC2 security group. Restrict SSH port 22 to your own IP. Do not expose port 3000.
@@ -44,4 +50,4 @@ sudo docker logs --tail 100 webu-app
 sudo docker logs --tail 100 webu-proxy
 ```
 
-Database location inside the app container: `/data/webu.sqlite`. The app is only reachable through the private Docker network; the reverse proxy sets the client IP used for login throttling. Secure cookies require HTTPS. This deployment is for a single server; it does not provide replication or automated offsite backups. Keep Ubuntu and container images updated. The standalone frontend uses normal page navigation; its protected API and server routes enforce authentication.
+Database location inside the app container: `/data/webu.sqlite`. The app is only reachable through the private Docker network; the reverse proxy sets the client IP used for login throttling. HTTPS mode uses Secure cookies; temporary HTTP/IP mode uses HttpOnly, SameSite cookies without Secure. This deployment is for a single server; it does not provide replication or automated offsite backups. Keep Ubuntu and container images updated. The standalone frontend uses normal page navigation; its protected API and server routes enforce authentication.

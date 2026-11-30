@@ -10,7 +10,7 @@ After cloning this repository, run:
 sudo bash install.sh
 ```
 
-Enter your domain when prompted. See [EC2 installation instructions](EC2-README.md) for DNS, security groups, admin activation, updates and backups. This deployment has independent authentication and a persistent SQLite database; no ChatGPT account or Cloudflare service is required.
+Enter your EC2 public IPv4 address for temporary HTTP mode, or your domain for HTTPS, when prompted. See [EC2 installation instructions](EC2-README.md) for DNS, security groups, admin activation, updates and backups. This deployment has independent authentication and a persistent SQLite database; no ChatGPT account or Cloudflare service is required.
 
 Standalone checks: `node deploy/build.mjs` then `node deploy/test.mjs` (Node 24). Tests cover authentication, origin checks, lead capture and persistence across server restarts. The Docker/Ubuntu installation must still be verified on the target server; the development machine's Docker engine was inaccessible.
 
