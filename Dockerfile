@@ -1,7 +1,7 @@
 FROM node:24-bookworm-slim AS build
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY deploy/package.json deploy/package-lock.json ./
+RUN npm ci --no-audit --no-fund --maxsockets=2
 COPY app ./app
 COPY deploy ./deploy
 RUN node deploy/build.mjs

@@ -44,6 +44,8 @@ To restore, stop the app, preserve a backup of the current volume, and extract t
 
 ## Operations
 
+The Docker build uses the small, separate dependency lockfile in `deploy/`; it does not install the original Cloudflare/Next.js development toolchain. If a build exits with code 137, check available memory (`free -h`) and kernel logs (`sudo journalctl -k -n 100`) for an out-of-memory kill. Increase instance memory if necessary, then rerun the installer. The legacy Docker builder deprecation message is a warning, not the cause of an exit-137 failure.
+
 ```bash
 sudo docker ps
 sudo docker logs --tail 100 webu-app
