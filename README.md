@@ -1,4 +1,20 @@
-# vinext-starter
+# WebU Enterprise
+
+Business website and internal CRM for leads, calls, projects, tasks and team management.
+
+## Deploy on Ubuntu EC2
+
+After cloning this repository, run:
+
+```bash
+sudo bash install.sh
+```
+
+Enter your domain when prompted. See [EC2 installation instructions](EC2-README.md) for DNS, security groups, admin activation, updates and backups. This deployment has independent authentication and a persistent SQLite database; no ChatGPT account or Cloudflare service is required.
+
+Standalone checks: `node deploy/build.mjs` then `node deploy/test.mjs` (Node 24). Tests cover authentication, origin checks, lead capture and persistence across server restarts. The Docker/Ubuntu installation must still be verified on the target server; the development machine's Docker engine was inaccessible.
+
+## Original hosting development notes
 
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
