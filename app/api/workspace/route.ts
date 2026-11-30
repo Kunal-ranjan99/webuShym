@@ -1,11 +1,11 @@
 import { env } from 'cloudflare:workers';
-import { getChatGPTUser } from '../../chatgpt-auth';
+import { requireMember,hashPassword,passwordValid,ADMIN_EMAIL } from '../../auth';
 import { defaults,stages } from '../../data';
 export const dynamic='force-dynamic';
 const db=()=>{if(!env.DB)throw new Error('Database unavailable');return env.DB};
 const json=(x:any,status=200)=>Response.json(x,{status,headers:{'Cache-Control':'no-store'}});
-const owner='kunalrr33@gmail.com';
-async function member(){const u=await getChatGPTUser();if(!u)throw new Error('401');const email=u.email.toLowerCase();if(email===owner || (import.meta.env.DEV && email==='seedy@sites.test')) return {email,name:u.displayName,role:'Admin',active:1};const m=await db().prepare('SELECT * FROM members WHERE email=? AND active=1').bind(email).first<any>();if(!m)throw new Error('403');return m}
+const owner=ADMIN_EMAIL;
+const member=requireMember;
 function allowed(m:any,k:string,write=false){if(m.role==='Admin'||m.role==='Manager')return !['users','settings','content'].includes(k)||m.role==='Admin';if(m.role==='Sales')return ['leads','calls','overview'].includes(k);if(m.role==='Delivery')return ['projects','tasks','overview'].includes(k);return !write&&k==='overview'}
 function fail(e:any){const status=Number(e.message);return json({error:status===401?'Please sign in.':status===403?'You do not have access.':e.message==='Database unavailable'?'Database is not ready.':'Unable to complete this request.'},[401,403].includes(status)?status:500)}
 async function log(actor:string,action:string){const now=new Date().toISOString();return db().prepare('INSERT INTO records(id,kind,data,created,updated) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),'audit',JSON.stringify({actor,action}),now,now)}
@@ -39,8 +39,14 @@ const m=await member();if(!allowed(m,kind,true))throw new Error('403');
 if(kind==='users'){
 const email=String(input.email||'').toLowerCase().trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email===owner||email===m.email)return json({error:'Use a valid team email. Your own account cannot be changed here.'},400);
 if(!['Admin','Manager','Sales','Delivery'].includes(input.role))return json({error:'Choose a valid role.'},400);
-if(action==='delete'){const refs=await db().prepare("SELECT id FROM records WHERE json_extract(data,'$.owner')=? LIMIT 1").bind(email).first();if(refs)return json({error:'Reassign this user’s records first, or deactivate the account.'},409);await db().batch([db().prepare('DELETE FROM members WHERE email=?').bind(email),await log(m.email,'Deleted user '+email)]);}
-else await db().batch([db().prepare('INSERT INTO members VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,role=excluded.role,active=excluded.active').bind(email,String(input.name||email).slice(0,150),input.role,input.active===false?0:1),await log(m.email,'Updated user '+email)]);
+if(action==='delete'){const refs=await db().prepare("SELECT id FROM records WHERE json_extract(data,'$.owner')=? LIMIT 1").bind(email).first();if(refs)return json({error:'Reassign this user’s records first, or deactivate the account.'},409);await db().batch([db().prepare('DELETE FROM auth_sessions WHERE email=?').bind(email),db().prepare('DELETE FROM auth_credentials WHERE email=?').bind(email),db().prepare('DELETE FROM members WHERE email=?').bind(email),await log(m.email,'Deleted user '+email)]);}
+else {
+const hasPassword=await db().prepare('SELECT email FROM auth_credentials WHERE email=?').bind(email).first();
+if((!hasPassword||input.password)&&!passwordValid(input.password))return json({error:'Set a password with 12–128 characters for this user.'},400);
+const updates=[db().prepare('INSERT INTO members VALUES(?,?,?,?) ON CONFLICT(email) DO UPDATE SET name=excluded.name,role=excluded.role,active=excluded.active').bind(email,String(input.name||email).slice(0,150),input.role,input.active===false?0:1),db().prepare('DELETE FROM auth_sessions WHERE email=?').bind(email),await log(m.email,'Updated user '+email)];
+if(input.password){const {hash,salt}=await hashPassword(input.password);updates.push(db().prepare('INSERT INTO auth_credentials(email,password_hash,salt) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,salt=excluded.salt').bind(email,hash,salt))}
+await db().batch(updates);
+}
 return json({ok:true})}
 if(!['leads','calls','projects','tasks','settings','content'].includes(kind))return json({error:'Unknown record type'},400);
 const data:any={};const fields:Record<string,string[]>={leads:['name','email','phone','company','service','message','status','priority','source','owner','followup'],calls:['name','leadId','outcome','notes','followup','owner'],projects:['name','client','status','progress','owner','deadline','notes','leadId'],tasks:['name','project','status','owner','deadline','notes'],settings:['phone','email','address'],content:['headline','subheadline','intro','about']};

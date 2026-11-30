@@ -1,1 +1,1 @@
-import Dashboard from './workspace';import {requireChatGPTUser} from '../chatgpt-auth';export const dynamic='force-dynamic';export default async function Page(){await requireChatGPTUser('/admin');return <Dashboard/>}
+import Dashboard from './workspace';import {requireMember} from '../auth';import {redirect} from 'next/navigation';export const dynamic='force-dynamic';export default async function Page(){try{await requireMember()}catch{redirect('/login')}return <Dashboard/>}

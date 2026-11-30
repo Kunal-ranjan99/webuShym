@@ -1,0 +1,1 @@
+import {redirect} from 'next/navigation';import {requireMember} from '../auth';import Login from '../login/login-form';export const dynamic='force-dynamic';export default async function Page(){try{await requireMember()}catch{redirect('/login')}return <Login change/>}

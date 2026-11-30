@@ -1,0 +1,1 @@
+import Login from './login-form';export const metadata={title:'Admin sign in | WebU Enterprise'};export default function Page(){return <Login/>}

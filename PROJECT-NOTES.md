@@ -15,7 +15,7 @@ Responsive website and internal operations workspace built with React, Vinext, C
 
 ## Access
 
-The first deployment is owner-private. The owner account registered by Sites is the initial administrator. Team members sign in through ChatGPT using their configured email; private Site access must also be granted separately. Inactive users cannot access protected API operations. Never change public access without reviewing the team allowlist.
+Standalone email/password accounts. See ADMIN-ACCESS.md for activation, team users, sessions and password management.
 
 ## Development
 
