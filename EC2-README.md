@@ -1,6 +1,6 @@
 # Run WebU on Ubuntu EC2
 
-This standalone deployment runs the website and CRM independently of ChatGPT or Cloudflare. Node 24 serves the application, SQLite stores data in a persistent Docker volume, and Caddy provides HTTPS. Use one EC2 instance with Ubuntu 22.04/24.04 LTS and at least 2 GB RAM (4 GB recommended for building).
+This standalone deployment runs the website and CRM independently of ChatGPT or Cloudflare. Node 24 serves the application, SQLite stores data in a persistent Docker volume, and Caddy provides HTTPS. Use one Ubuntu EC2 instance with at least 2 GB RAM (4 GB recommended for building). The installer checks for apt, systemd and a working Docker daemon instead of restricting Ubuntu version numbers. Your configured Ubuntu repositories must provide docker.io and ca-certificates; Node runs inside the container.
 
 ## First installation
 
