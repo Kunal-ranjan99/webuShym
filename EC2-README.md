@@ -2,6 +2,10 @@
 
 This standalone deployment runs the website and CRM independently of ChatGPT or Cloudflare. Node 24 serves the application, SQLite stores data in a persistent Docker volume, and Caddy provides HTTPS. Use one Ubuntu EC2 instance with at least 2 GB RAM (4 GB recommended for building). The installer checks for apt, systemd and a working Docker daemon instead of restricting Ubuntu version numbers. Your configured Ubuntu repositories must provide docker.io and ca-certificates; Node runs inside the container.
 
+## Final WebU domain setup
+
+Point both `webuenterprise.com` and `www.webuenterprise.com` to your EC2 public IP and allow inbound TCP 80/443. In the repository run `git pull --ff-only`, then `sudo bash finalize-domain.sh`. This configures HTTPS with automatic certificate renewal, redirects www to the main domain, and preserves the existing database and accounts. Caddy redirects HTTP to HTTPS automatically. The script validates the proxy configuration before replacing the app and checks the live certificate and www redirect afterwards. If verification fails, it prints the log command; do not consider SSL complete until verification passes. Users must sign in again on the domain with their existing credentials.
+
 ## Temporary public IP installation
 
 Run the installer and enter the EC2 **public IPv4 address** when prompted. It uses HTTP on port 80 and provides the website, admin login and CRM on that address. Allow inbound TCP 80 in the security group. Do not enter the private 172.31.x.x address from the SSH prompt. Login traffic is unencrypted in this temporary mode.

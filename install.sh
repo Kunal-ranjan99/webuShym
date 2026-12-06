@@ -8,7 +8,10 @@ echo "Detected ${PRETTY_NAME:-Ubuntu}. Checking deployment requirements."
 for required_command in apt-get systemctl; do
     command -v "$required_command" >/dev/null 2>&1 || { echo "Required tool missing: $required_command"; exit 1; }
 done
-read -r -p 'EC2 public IPv4 address or domain (without http:// or a path): ' DOMAIN
+DOMAIN="${1:-}"
+if [[ -z "$DOMAIN" ]]; then
+    read -r -p 'EC2 public IPv4 address or domain (without http:// or a path): ' DOMAIN
+fi
 if [[ "$DOMAIN" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
     IFS=. read -r -a octets <<< "$DOMAIN"
     for octet in "${octets[@]}"; do
@@ -39,8 +42,17 @@ $APP_ORIGIN {
     }
 }
 EOF
+if [[ "$DOMAIN" == webuenterprise.com ]]; then
+    cat >> /etc/webu/Caddyfile <<'EOF'
+
+https://www.webuenterprise.com {
+    redir https://webuenterprise.com{uri} permanent
+}
+EOF
+fi
 # Build first, then stop the app before migrating the durable database.
 docker pull caddy:2
+docker run --rm -v /etc/webu/Caddyfile:/etc/caddy/Caddyfile:ro caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 docker stop webu-app >/dev/null 2>&1 || true
 docker run --rm --user root -v webu-data:/data --entrypoint chown webu-enterprise:latest node:node /data
 docker run --rm -e "APP_ORIGIN=$APP_ORIGIN" -v webu-data:/data webu-enterprise:latest node deploy/setup.mjs
